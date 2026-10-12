@@ -15,3 +15,11 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the build and test commands, and [SEC
 ## License
 
 Apache-2.0. See [LICENSE](LICENSE).
+
+## What it provides
+
+* `data_dir()`: `~/.config/playbook/data`, the one folder for every database.
+* `config` module: the `config.db` schema and a read-only `get(key, repo_slug, app)` that resolves repo, org, app, global.
+* `memory` module: the `memory.db` schema (`nodes`, `edges`), a derived index of the Markdown fact files.
+
+The `app` scope uses the product name (`playbook`, `playbook-telemetry`, `playbook-code`), never an alias.

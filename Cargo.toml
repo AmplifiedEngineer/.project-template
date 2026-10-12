@@ -18,3 +18,6 @@ path = "src/lib.rs"
 uninlined_format_args = "warn"
 manual_let_else = "warn"
 undocumented_unsafe_blocks = "warn"
+
+[dependencies]
+rusqlite = { version = "=0.40.2", default-features = false, features = ["bundled"] }
