@@ -1,0 +1,126 @@
+# SPDX-FileCopyrightText: 2026 Igor Santos
+# SPDX-License-Identifier: Apache-2.0
+#
+# Release workflow for a LIBRARY crate. The maintainer pushes a signed
+# annotated tag `vX.Y.Z`. This workflow checks that the tag matches
+# Cargo.toml, creates the GitHub release with generated notes, attaches a
+# source archive plus SHA256SUMS (no binaries are built) and attests the
+# provenance of both. The SHA256SUMS asset is what playbook's
+# bump-internal-crates automation requires before it moves its pinned tag.
+# The last job tells playbook that a release exists.
+
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # v2.19.4
+        with:
+          egress-policy: block
+          allowed-endpoints: >
+            api.github.com:443
+            fulcio.githubapp.com:443
+            fulcio.sigstore.dev:443
+            github.com:443
+            objects.githubusercontent.com:443
+            rekor.sigstore.dev:443
+            timestamp.githubapp.com:443
+            tuf-repo-cdn.sigstore.dev:443
+            tuf-repo.github.com:443
+            uploads.github.com:443
+
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+
+      - name: Tag and Cargo.toml must agree
+        id: check
+        run: |
+          set -euo pipefail
+          tag_version="${GITHUB_REF_NAME#v}"
+          cargo_version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+          echo "tag:        ${GITHUB_REF_NAME} (version $tag_version)"
+          echo "Cargo.toml: $cargo_version"
+          if [ "$tag_version" != "$cargo_version" ]; then
+            echo "::error::version mismatch: tag=$tag_version Cargo.toml=$cargo_version. Both must agree before publishing." >&2
+            exit 1
+          fi
+          echo "version=$tag_version" >> "$GITHUB_OUTPUT"
+
+      - name: Build the source archive and SHA256SUMS
+        env:
+          VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          git archive --format=tar.gz --prefix="playbook-data-${VERSION}/" \
+            -o "dist/playbook-data-${VERSION}-source.tar.gz" "${GITHUB_REF_NAME}"
+          (cd dist && shasum -a 256 "playbook-data-${VERSION}-source.tar.gz" > SHA256SUMS && shasum -a 256 -c SHA256SUMS && cat SHA256SUMS)
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            echo "Release ${GITHUB_REF_NAME} exists. Uploading the assets to it."
+            gh release upload "${GITHUB_REF_NAME}" dist/* --clobber
+          else
+            gh release create "${GITHUB_REF_NAME}" dist/* \
+              --verify-tag --title "${GITHUB_REF_NAME}" --generate-notes
+          fi
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*
+
+  # Tells playbook a release exists so its pinned dependency is bumped within
+  # minutes. playbook also checks daily, so this is only a speed up. It needs
+  # the TAP_DISPATCH_TOKEN secret (see CONTRIBUTING.md); without it the step
+  # says so and the job still succeeds.
+  notify:
+    needs: [release]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # v2.19.4
+        with:
+          egress-policy: block
+          allowed-endpoints: >
+            api.github.com:443
+
+      - name: Tell playbook
+        env:
+          TAP_DISPATCH_TOKEN: ${{ secrets.TAP_DISPATCH_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [ -z "${TAP_DISPATCH_TOKEN:-}" ]; then
+            echo "::notice::TAP_DISPATCH_TOKEN is not set. playbook will pick this release up on its daily run."
+            exit 0
+          fi
+          curl -fsS -X POST \
+            -H "Authorization: Bearer ${TAP_DISPATCH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/pragmatic-engineer/playbook/dispatches \
+            -d "{\"event_type\":\"internal-crate-release\",\"client_payload\":{\"crate\":\"playbook-data\",\"repo\":\"pragmatic-engineer/playbook-data\",\"tag\":\"${TAG}\"}}"
+          echo "Sent internal-crate-release to pragmatic-engineer/playbook."

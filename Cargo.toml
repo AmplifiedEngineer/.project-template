@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 Igor Santos
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "playbook-data"
+version = "0.0.0"
+edition = "2021"
+description = "Shared storage for playbook, playbook-telemetry and playbook-code: the data directory, the config.db and memory.db schemas and a read API"
+license = "Apache-2.0"
+repository = "https://github.com/pragmatic-engineer/playbook-data"
+publish = false
+
+[lib]
+name = "playbook_data"
+path = "src/lib.rs"
+
+[lints.clippy]
+uninlined_format_args = "warn"
+manual_let_else = "warn"
+undocumented_unsafe_blocks = "warn"
