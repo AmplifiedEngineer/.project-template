@@ -1,16 +1,10 @@
 # playbook-data
 
-A small Rust library crate that holds the storage the playbook tools share: `data_dir()`, the `config.db` and `memory.db` schemas and a read API.
+This repository is archived. The code moved to the playbook repository, in [crates/data](https://github.com/pragmatic-engineer/playbook/tree/main/crates/data): https://github.com/pragmatic-engineer/playbook
 
-It is used by [playbook](https://github.com/pragmatic-engineer/playbook), `playbook-telemetry` and `playbook-code`. It is a library, not a command, so there is nothing to install.
+Releases come from the playbook repository. This repository never published a release. The crate is a library, so there is nothing to install.
 
-## Status
-
-Placeholder until the first release. The crate compiles and the CI gate runs, but it exposes no API yet.
-
-## Development
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the build and test commands, and [SECURITY.md](SECURITY.md) for vulnerability reports.
+Please open issues and pull requests in the playbook repository.
 
 ## License
 
