@@ -4,7 +4,7 @@
 # CI gate for the Rust crate. Runs on ubuntu-latest and macos-latest.
 # Validates: cargo fmt --check, cargo clippy with -D warnings, clippy with
 # unwrap_used and expect_used denied outside tests, cargo nextest, doctests
-# and cargo audit. Adapted from pragmatic-engineer/playbook rust-ci.yml.
+# and cargo audit.
 
 name: rust-ci
 

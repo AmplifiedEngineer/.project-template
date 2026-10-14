@@ -1,10 +1,15 @@
-# playbook-data
+# project-template
 
-This repository is archived. The code moved to the playbook repository, in [crates/data](https://github.com/pragmatic-engineer/playbook/tree/main/crates/data): https://github.com/pragmatic-engineer/playbook
+A Rust library template. Replace this text with a description of your project.
 
-Releases come from the playbook repository. This repository never published a release. The crate is a library, so there is nothing to install.
+## Using this template
 
-Please open issues and pull requests in the playbook repository.
+1. Replace `project-template` in `Cargo.toml`, `Cargo.lock`, `README.md`, `SECURITY.md` and the issue template links.
+2. Remove `publish = false` from `Cargo.toml` when the crate goes to crates.io.
+
+## Build and test
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

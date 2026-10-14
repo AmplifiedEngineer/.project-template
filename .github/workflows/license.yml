@@ -1,5 +1,4 @@
 # SPDX-License-Identifier: Apache-2.0
-# Managed by github.com/igorjs-iac/repo-config
 #
 # License compliance gate. Two checks land here:
 #
@@ -16,12 +15,8 @@
 #      `.dart`, `.lua`, `.scala`. Extend the find expression when a new
 #      language joins the repo set.
 #
-#   2. Dependency-license allowlist. Language-specific because each
-#      ecosystem has its own manifest and its own tooling. The
-#      conditional below renders the right step at template time based
-#      on the `language` variable threaded through the `templatefile()`
-#      call. Each repo maintains its own dep-license config (e.g. Rust's
-#      `deny.toml`) so the allowlist can evolve per project.
+# Dependency licenses are not checked here. Add a cargo-deny step (with a
+# deny.toml allowlist) if the project needs that gate.
 #
 # All third-party actions are SHA-pinned and the runner egress is
 # restricted to the endpoints needed for toolchain installation and

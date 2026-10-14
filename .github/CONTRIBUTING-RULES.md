@@ -6,7 +6,6 @@ These rules apply to all igorjs projects. They cover the legal requirements (DCO
 
 1. **Check existing issues** to see if someone is already working on what you want to change.
 2. **Open an issue first** for significant changes (new modules, API changes, architecture). Small fixes and documentation improvements can go straight to a PR.
-3. **Read the [Code of Conduct](../CODE_OF_CONDUCT.md).**
 
 ## PR Quality Requirements
 
@@ -62,7 +61,7 @@ First-time contributors must sign a CLA. This grants the project a license to us
 I have read the CLA Document and I hereby sign the CLA.
 ```
 
-The CLA bot will record your signature in [CONTRIBUTORS.md](CONTRIBUTORS.md). You only need to do this once across all repositories maintained by igorjs.
+The CLA bot will record your signature in [CONTRIBUTORS.md](CONTRIBUTORS.md). You only need to do this once.
 
 **Corporate contributors:** If you are contributing on behalf of your employer, your organisation must sign the [Corporate CLA](CCLA.md). Email the signed document to oss@mail.igorjs.io. Individual employees listed as Designated Employees do not need to sign the Individual CLA separately.
 
@@ -94,19 +93,22 @@ Always sign commits: `git commit --signoff --gpg-sign`. The `--signoff` is manda
 
 ## Code Style: Baseline
 
-These rules apply to every igorjs project. Language-specific patterns (TypeScript naming, Rust idioms, framework conventions) live in each project's `CONTRIBUTING.md`.
+These rules apply to all igorjs projects. Language-specific patterns (TypeScript naming, Rust idioms, framework conventions) live in each project's `CONTRIBUTING.md`.
 
 ### License Header
 
 Every source file must start with an SPDX license header identifying the project's license. The header syntax varies by language:
 
 ```
-// Copyright 2026 igorjs. SPDX-License-Identifier: <PROJECT_LICENSE>          (TypeScript, JavaScript, Rust, C, C++, Go, Java)
-# Copyright 2026 igorjs. SPDX-License-Identifier: <PROJECT_LICENSE>           (bash, Python, Ruby, YAML, Dockerfile)
-<!-- Copyright 2026 igorjs. SPDX-License-Identifier: <PROJECT_LICENSE> -->    (HTML, Markdown, XML)
+// SPDX-FileCopyrightText: 2026 Igor Santos
+// SPDX-License-Identifier: <PROJECT_LICENSE>          (TypeScript, JavaScript, Rust, C, C++, Go, Java)
+# SPDX-FileCopyrightText: 2026 Igor Santos
+# SPDX-License-Identifier: <PROJECT_LICENSE>           (bash, Python, Ruby, YAML, Dockerfile)
+<!-- SPDX-FileCopyrightText: 2026 Igor Santos -->
+<!-- SPDX-License-Identifier: <PROJECT_LICENSE> -->    (HTML, Markdown, XML)
 ```
 
-Replace `<PROJECT_LICENSE>` with the SPDX identifier from the project's [LICENSE](../LICENSE) file (e.g. `Apache-2.0`, `AGPL-3.0`). The pre-commit hook in each project adds missing headers to new source files automatically.
+Replace `<PROJECT_LICENSE>` with the SPDX identifier from the project's [LICENSE](../LICENSE) file (e.g. `Apache-2.0`, `AGPL-3.0`). The `license` workflow fails a PR that adds a source file without the identifier.
 
 ### Dependency Policy
 
