@@ -11,6 +11,7 @@ cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo clippy --lib --bins -- -D warnings -D clippy::unwrap_used -D clippy::expect_used
 cargo nextest run --config-file .github/nextest.toml --profile ci
+cargo deny check licenses bans sources
 ```
 
 ## Releasing

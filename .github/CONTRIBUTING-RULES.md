@@ -116,6 +116,7 @@ Replace `<PROJECT_LICENSE>` with the SPDX identifier from the project's [LICENSE
 - **Justify each new dependency in the PR description**: what problem it solves, what alternatives were considered, and why this one is the right trade-off.
 - **Prefer widely audited libraries** over niche ones. Active maintenance, security responsiveness, and license compatibility are non-negotiable.
 - **Pin dependencies to specific versions.** Never use floating ranges (`^`, `~`, `*`) in lockfiles. Dependabot handles version updates via reviewable PRs.
+- **Only permissive licenses are allowed.** AGPL, GPL and every other copyleft variant are rejected, because the project must stay usable commercially and as open source. MPL-2.0 is allowed with a CI warning, because its copyleft applies per file. CI enforces the allowlist in `deny.toml` with `cargo deny`.
 - **Dev dependencies have a lower bar than runtime dependencies** but the justification step still applies.
 
 ### Commit Signing

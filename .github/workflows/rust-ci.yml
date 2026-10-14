@@ -4,7 +4,7 @@
 # CI gate for the Rust crate. Runs on ubuntu-latest and macos-latest.
 # Validates: cargo fmt --check, cargo clippy with -D warnings, clippy with
 # unwrap_used and expect_used denied outside tests, cargo nextest, doctests
-# and cargo audit.
+# cargo deny (license allowlist) and cargo audit.
 
 name: rust-ci
 
@@ -90,6 +90,22 @@ jobs:
         if: ${{ !(github.event_name == 'merge_group' && runner.os == 'macOS') }}
         run: cargo clippy --lib --bins -- -D warnings -D clippy::unwrap_used -D clippy::expect_used
 
+      # MPL-2.0 is allowed by deny.toml but has file-level copyleft: warn
+      # (not fail) for each crate that uses it so a human reviews it.
+      - name: Warn on MPL dependencies
+        if: ${{ !(github.event_name == 'merge_group' && runner.os == 'macOS') }}
+        run: |
+          cargo metadata --format-version 1 --locked > "$RUNNER_TEMP/metadata.json"
+          python3 - "$RUNNER_TEMP/metadata.json" <<'PY'
+          import json, sys
+          with open(sys.argv[1]) as fh:
+              packages = json.load(fh)["packages"]
+          for p in packages:
+              lic = p.get("license") or ""
+              if "MPL-" in lic:
+                  print("::warning title=MPL dependency::{} {} is {} (file-level copyleft). Review before release.".format(p["name"], p["version"], lic))
+          PY
+
       - name: Install cargo-nextest
         if: ${{ !(github.event_name == 'merge_group' && runner.os == 'macOS') }}
         uses: taiki-e/install-action@9983c65e42da123ff25d1f78505eb6de315aa172 # v2.87.20
@@ -99,6 +115,18 @@ jobs:
       - name: cargo nextest run
         if: ${{ !(github.event_name == 'merge_group' && runner.os == 'macOS') }}
         run: cargo nextest run --config-file .github/nextest.toml --profile ci
+
+      - name: Install cargo-deny
+        if: ${{ !(github.event_name == 'merge_group' && runner.os == 'macOS') }}
+        uses: taiki-e/install-action@9983c65e42da123ff25d1f78505eb6de315aa172 # v2.87.20
+        with:
+          tool: cargo-deny@0.18.3
+
+      # Rejects any dependency license outside the deny.toml allowlist (no
+      # AGPL, GPL or other copyleft), plus unknown registries and git sources.
+      - name: cargo deny check
+        if: ${{ !(github.event_name == 'merge_group' && runner.os == 'macOS') }}
+        run: cargo deny check licenses bans sources
 
       # nextest does not run doctests.
       - name: cargo test --doc

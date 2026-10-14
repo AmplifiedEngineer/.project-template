@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 #
-# License compliance gate. Two checks land here:
+# License compliance gate. Checks:
 #
 #   1. SPDX-License-Identifier headers. Every source file in the repo
 #      (across every language we ship) must begin with a line containing
@@ -15,8 +15,9 @@
 #      `.dart`, `.lua`, `.scala`. Extend the find expression when a new
 #      language joins the repo set.
 #
-# Dependency licenses are not checked here. Add a cargo-deny step (with a
-# deny.toml allowlist) if the project needs that gate.
+# The project's own license must be open source and commercial-use friendly
+# (last step below). Dependency licenses are enforced by `cargo deny check` in rust-ci.yml,
+# against the allowlist in deny.toml (AGPL, GPL and other copyleft rejected).
 #
 # All third-party actions are SHA-pinned and the runner egress is
 # restricted to the endpoints needed for toolchain installation and
@@ -101,3 +102,63 @@ jobs:
             exit 1
           fi
           echo "OK: SPDX headers present on every source file"
+
+      # The project's own code must be open source under a license that also
+      # allows commercial use. Proprietary, source-available and missing
+      # licenses fail here, and so does any copyleft license.
+      - name: Project license is open source and commercial-use friendly
+        run: |
+          set -euo pipefail
+          allowed="Apache-2.0 MIT BSD-2-Clause BSD-3-Clause ISC MPL-2.0"
+          is_allowed() {
+            for a in $allowed; do [ "$1" = "$a" ] && return 0; done
+            return 1
+          }
+          fail=0
+
+          cargo_license="$(sed -n 's/^license = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+          if [ -z "$cargo_license" ]; then
+            echo "::error::Cargo.toml has no license field (license-file is not accepted)."
+            fail=1
+          elif ! is_allowed "$cargo_license"; then
+            echo "::error::Cargo.toml license '$cargo_license' is not in: $allowed"
+            fail=1
+          fi
+
+          if [ ! -s LICENSE ]; then
+            echo "::error::LICENSE file is missing or empty."
+            fail=1
+          else
+            case "$cargo_license" in
+              Apache-2.0) marker="Apache License" ;;
+              MIT) marker="Permission is hereby granted, free of charge" ;;
+              BSD-2-Clause|BSD-3-Clause) marker="Redistribution and use in source and binary forms" ;;
+              ISC) marker="Permission to use, copy, modify, and/or distribute" ;;
+              MPL-2.0) marker="Mozilla Public License" ;;
+              *) marker="" ;;
+            esac
+            if [ -n "$marker" ] && ! grep -q "$marker" LICENSE; then
+              echo "::error::LICENSE text does not match the Cargo.toml license '$cargo_license'."
+              fail=1
+            fi
+          fi
+
+          ids="$(git ls-files -z | xargs -0 grep -hIo 'SPDX-License-Identifier: *[A-Za-z0-9.+-]*' 2>/dev/null \
+            | sed 's/SPDX-License-Identifier: *//' | sort -u || true)"
+          for id in $ids; do
+            if ! is_allowed "$id"; then
+              echo "::error::SPDX identifier '$id' is not in: $allowed"
+              fail=1
+            fi
+          done
+          # Source files must carry the same identifier as Cargo.toml.
+          for id in $ids; do
+            [ "$id" = "$cargo_license" ] || { echo "::error::SPDX identifier '$id' differs from Cargo.toml license '$cargo_license'."; fail=1; }
+          done
+
+          if [ "$cargo_license" = "MPL-2.0" ]; then
+            echo "::warning title=MPL project license::MPL-2.0 has file-level copyleft. Confirm it is intended."
+          fi
+
+          [ "$fail" -eq 0 ] && echo "OK: project license is $cargo_license"
+          exit "$fail"
