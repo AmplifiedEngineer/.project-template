@@ -5,7 +5,7 @@ A template for new Rust library crates in the [pragmatic-engineer](https://githu
 ## What you get
 
 - A library crate: `Cargo.toml` with `publish = false`, `src/lib.rs`, and a pinned Rust toolchain in `rust-toolchain.toml`.
-- CI in `.github/workflows/`: format, clippy, tests, a license allowlist (`deny.toml`), SPDX headers, secret scan, dependency review, commit lint, CLA and DCO checks, OSV scan and OpenSSF Scorecard.
+- CI in `.github/workflows/`: format, clippy, tests, a license allowlist (`deny.toml`), SPDX headers, secret scan, dependency review, commit lint, CLA and DCO checks, OSV scan and OpenSSF Scorecard. A contributor signs the CLA by committing a row to `.github/CONTRIBUTORS.md`, so the signature lives in git history. `scripts/cla-check.sh` makes the decision and `scripts/cla-check.test.sh` tests it.
 - A release workflow that runs on a signed `vX.Y.Z` tag.
 - Issue and pull request templates, `SECURITY.md` and `CONTRIBUTING.md`.
 
