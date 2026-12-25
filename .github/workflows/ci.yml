@@ -1,0 +1,177 @@
+# SPDX-FileCopyrightText: 2026 Igor Santos
+# SPDX-License-Identifier: Apache-2.0
+#
+# CI. Clippy runs inside the test job on each OS. Rulesets require only the two gates at the end: pr-gate to merge, and release-gate
+# on the commit of a release tag. Every other job can be renamed, as long as a gate lists it.
+
+name: ci
+
+on:
+  pull_request:
+  merge_group:
+  push:
+    branches: [main]
+  # Finds breaks that no commit causes, such as a new runner image or a new advisory.
+  schedule:
+    - cron: "41 4 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  # A release tag needs a finished run on its commit, so a push to main is never cancelled.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Incremental data and debug info only slow a build that runs once per job.
+env:
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  CARGO_PROFILE_TEST_DEBUG: "0"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read # lists the changed files
+    outputs:
+      run: ${{ steps.changes.outputs.run }}
+    steps:
+      - name: Check what changed
+        id: changes
+        uses: AmplifiedEngineer/workflows/ci/changes@049197f8b8458724343f414789b1269378b7619a # v0.8.1
+
+  fmt:
+    name: fmt
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # rust-toolchain.toml pins the version but installs no components.
+      - name: Add rustfmt
+        run: rustup component add rustfmt
+
+      - name: cargo fmt
+        run: cargo fmt --all --check
+
+  test:
+    name: test (${{ matrix.os }})
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: AmplifiedEngineer/workflows/ci/rust-check@049197f8b8458724343f414789b1269378b7619a # v0.8.1
+        with:
+          save-cache: ${{ github.ref == 'refs/heads/main' }}
+
+  deny:
+    name: deny
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        with:
+          tool: cargo-deny
+
+      # Rejects a license outside the deny.toml list, an unknown source and a known advisory.
+      - name: cargo deny
+        run: cargo deny check
+
+      # MPL-2.0 is allowed by deny.toml but has file-level copyleft, so a person reviews each use.
+      - name: Warn on MPL dependencies
+        run: |
+          cargo metadata --format-version 1 --locked |
+            jq -r '.packages[] | select((.license // "") | contains("MPL-"))
+              | "::warning title=MPL dependency::\(.name) \(.version) is \(.license). Review before release."'
+
+  betterleaks:
+    name: betterleaks
+    permissions:
+      contents: read
+    uses: $/.github/workflows/betterleaks.yml
+
+  license:
+    name: license
+    permissions:
+      contents: read
+    uses: $/.github/workflows/license.yml
+
+  osv-scan:
+    name: osv-scan
+    permissions:
+      contents: read
+    uses: $/.github/workflows/osv-scan.yml
+
+  zizmor:
+    name: zizmor
+    permissions:
+      contents: read
+    uses: AmplifiedEngineer/workflows/.github/workflows/zizmor.yml@049197f8b8458724343f414789b1269378b7619a # v0.8.1
+
+  # Both gates need always(): a failed job would skip them, and GitHub counts a skipped check as
+  # passed.
+  pr-gate:
+    name: pr-gate
+    if: always()
+    needs: [changes, fmt, deny, betterleaks, license, zizmor]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - uses: AmplifiedEngineer/workflows/ci/gate@049197f8b8458724343f414789b1269378b7619a # v0.8.1
+        with:
+          needs: ${{ toJSON(needs) }}
+          allow-skipped: "true"
+
+  # A tag must never count a result from outside main, so the name differs there.
+  release-gate:
+    name: ${{ github.ref == 'refs/heads/main' && 'release-gate' || 'release-gate (preview)' }}
+    if: always()
+    needs: [changes, fmt, deny, betterleaks, license, osv-scan, zizmor, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - uses: AmplifiedEngineer/workflows/ci/gate@049197f8b8458724343f414789b1269378b7619a # v0.8.1
+        with:
+          needs: ${{ toJSON(needs) }}
+          allow-skipped: ${{ github.ref != 'refs/heads/main' }}

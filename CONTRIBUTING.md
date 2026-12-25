@@ -10,10 +10,10 @@ This project follows the contribution rules below. Start here:
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo clippy --lib --bins -- -D warnings -D clippy::unwrap_used -D clippy::expect_used
-cargo nextest run --config-file .github/nextest.toml --profile ci
-cargo deny check licenses bans sources
+cargo test
+cargo deny check
 ```
 
 ## Releasing
 
-A release is a signed annotated tag `vX.Y.Z` that the maintainer pushes. The tag must match the version in `Cargo.toml`. The release workflow then creates the GitHub release with generated notes and attaches a source archive and `SHA256SUMS`. It builds no binaries because this is a library crate.
+A release is a signed annotated tag `vX.Y.Z` that the maintainer pushes. The tag must match the version in `Cargo.toml`, and CI must be green on its commit of `main`: GitHub refuses the tag until `release-gate` passed. The release workflow then creates the GitHub release with generated notes and attaches a source archive and `SHA256SUMS`. It builds no binaries because this is a library crate.

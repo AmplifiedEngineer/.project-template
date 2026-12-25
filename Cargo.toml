@@ -7,7 +7,7 @@ version = "0.0.0"
 edition = "2021"
 description = "A Rust library template"
 license = "Apache-2.0"
-repository = "https://github.com/pragmatic-engineer/project-template"
+repository = "https://github.com/AmplifiedEngineer/project-template"
 publish = false
 rust-version = "1.97"
 

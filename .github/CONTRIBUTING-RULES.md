@@ -49,19 +49,19 @@ This adds a line like:
 Signed-off-by: Your Name <your@email.com>
 ```
 
-The DCO check runs on every PR. If any commit is missing the trailer, the bot will comment with instructions. Amend with `git commit --amend --signoff` and force-push.
+The DCO check runs on every PR. If any commit is missing the trailer, the check fails and names it. Amend with `git commit --amend --signoff` and force-push.
 
 ### 2. Contributor License Agreement (CLA)
 
 First-time contributors must sign a CLA. This grants the project a license to use your contribution and protects both you and the project.
 
-**Individual contributors:** Sign the [Individual CLA](ICLA.md) by commenting on your first PR with:
+**Individual contributors:** Sign the [Individual CLA](ICLA.md) by adding a row with your username and the date to [CONTRIBUTORS.md](CONTRIBUTORS.md), in a commit of your own on your first PR. The commit message must contain:
 
 ```
 I have read the CLA Document and I hereby sign the CLA.
 ```
 
-The CLA bot will record your signature in [CONTRIBUTORS.md](CONTRIBUTORS.md). You only need to do this once.
+You only need to do this once.
 
 **Corporate contributors:** If you are contributing on behalf of your employer, your organisation must sign the [Corporate CLA](CCLA.md). Email the signed document to oss@mail.igorjs.io. Individual employees listed as Designated Employees do not need to sign the Individual CLA separately.
 
