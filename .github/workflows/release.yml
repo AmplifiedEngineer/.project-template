@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # Release workflow for a LIBRARY crate. The maintainer pushes a signed
-# annotated tag `vX.Y.Z`. This workflow checks that the tag matches
+# annotated tag `vX.Y.Z`. The tag ruleset refuses it until release-gate passed
+# on the commit. This workflow checks that the tag matches
 # Cargo.toml, creates the GitHub release with generated notes, attaches a
 # source archive plus SHA256SUMS (no binaries are built) and attests the
 # provenance of both.
@@ -22,14 +23,15 @@ concurrency:
 
 jobs:
   release:
+    name: release
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     permissions:
-      contents: write
-      id-token: write
-      attestations: write
+      contents: write # creates the release
+      id-token: write # signs the attestation
+      attestations: write # stores the attestation
     steps:
-      - uses: step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25 # v2.22.1
+      - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           egress-policy: block
           allowed-endpoints: >

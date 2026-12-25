@@ -6,7 +6,7 @@
 # includes AGPL, GPL, LGPL and every other copyleft or source-available
 # variant. Add a license to `allow` only after a deliberate review.
 #
-# MPL-2.0 is allowed but has file-level copyleft. rust-ci.yml raises a CI
+# MPL-2.0 is allowed but has file-level copyleft. ci.yml raises a CI
 # warning for every dependency that uses it.
 
 [licenses]
