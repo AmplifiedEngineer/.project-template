@@ -4,8 +4,7 @@
 # Advisory Database. Complements osv-scan (which runs on push to main) by
 # blocking vulnerable dependencies BEFORE they are merged.
 #
-# Free for public repos. Not available on private repos on the free tier
-# (returns 403); delete this workflow there.
+# Free for public repos. The job skips private repos, where GitHub needs a paid plan for it.
 
 name: Dependency Review
 
@@ -22,6 +21,7 @@ concurrency:
 jobs:
   review:
     name: review
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
